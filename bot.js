@@ -395,7 +395,7 @@ async function handleConfirm(session, sessionId, text) {
   const { data } = session;
   const upper = (text || '').toUpperCase().trim();
 
-  if (upper.includes('GỬI') || upper.includes('GUI') || upper.includes('✅') || upper.includes('SEND')) {
+  if (['GỬI','GUI','SEND','✅','✅ GỬI BÁO CÁO','GỬI BÁO CÁO'].includes(upper)) {
     const reportId = generateReportId();
 
     // ── Attempt Slack post ──────────────────────────────────────────────
@@ -473,10 +473,188 @@ async function handleConfirm(session, sessionId, text) {
     };
   }
 
-  // Any other input = restart
-  sessions[sessionId] = { state: 'collecting', data: { images: [] }, history: [] };
-  persistSessions();
-  return { messages: [greetMessage()] };
+  // Legacy clients must never silently discard drafts on unexpected confirmation.
+  return { messages: ['Báo cáo chưa được gửi. Bản nháp vẫn còn. Bạn có thể gửi hoặc chủ động bắt đầu lại.', buildSummary(data)],
+    quickReplies: ['✅ Gửi báo cáo', '🔄 Bắt đầu lại'], isConfirm: true };
 }
 
 module.exports = { processMessage, greetMessage };
+
+// ── Editable report pipeline (new web UI; legacy /message remains compatible) ──
+const MAX_ATTACHMENTS = 8;
+const MAX_ORIGINAL_BYTES = 15 * 1024 * 1024;
+const MAX_VISION_BYTES = 8 * 1024 * 1024;
+const CATEGORIES = ['App Bug', 'Farmer Data', 'AWD Task', 'Farmer-Zoho Sync', 'Admin Request', 'Integration'];
+const REPORT_PLATFORMS = ['iOS', 'Android', 'Zoho', 'Web'];
+const URGENCIES = ['High', 'Medium', 'Low'];
+const FIELD_LIMITS = { summary: 180, details: 12000, account: 2000, appVersion: 100, steps: 6000, email: 254, osVersion: 80, deviceModel: 80 };
+
+function cleanText(value, max) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+function choice(value, allowed) { return allowed.includes(value) ? value : ''; }
+// Derived from an exact, single PG account; keep display string and leading zeroes.
+function derivePG(account) {
+  const exact = cleanText(account, 2000);
+  // Multiple entities and obvious ID labels must not be mistaken for a single PG.
+  if (!exact || /[\n;,]/.test(exact) || /^(?:pipe|task|land|farmer)\s*(?:id|#|no\.?|number)?\s*[-:]/i.test(exact)) {
+    return { pgName: '', fgName: '', pgIndex: '' };
+  }
+  const match = /^(.+?)\s*-\s*(\d+)$/.exec(exact);
+  return match ? { pgName: exact, fgName: match[1].trim(), pgIndex: match[2] }
+    : { pgName: '', fgName: '', pgIndex: '' };
+}
+// Remove repeated identifiers across screenshots while retaining first observed spelling.
+function dedupeAccounts(value) {
+  const seen = new Set();
+  return cleanText(value, 2000).split(/\r?\n/).map(x => x.trim()).filter(x => {
+    if (!x) return false;
+    const key = x.normalize('NFC').toLowerCase().replace(/\s*([_-])\s*/g, '$1').replace(/\s+/g, ' ');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).join('\n');
+}
+function reporterOnlySteps(value, text) {
+  if (!text) return '';
+  // Only accept excerpts of the reporter's own text; OCR cannot populate steps.
+  const lines = cleanText(value, 6000).split(/\r?\n/).filter(x => x.trim());
+  return lines.length && lines.every(line => text.includes(line.trim().replace(/^\d+[.)]\s+|^[-•]\s+/, ''))) ? lines.join('\n') : '';
+}
+function structuredReporterSteps(items, text) {
+  if (!text || !Array.isArray(items)) return '';
+  const seen = new Set();
+  return items.slice(0, 20).flatMap(item => {
+    if (!item || typeof item.source !== 'string' || typeof item.action !== 'string') return [];
+    const source = item.source.trim(), action = cleanText(item.action, 240).replace(/^\d+[.)]\s+|^[-•]\s+/, '').replace(/\s+/g, ' ');
+    const index = text.indexOf(source);
+    if (source.length < 3 || !action || index < 0 || seen.has(source)) return [];
+    seen.add(source);
+    return [{ index, action }];
+  }).sort((a,b) => a.index-b.index).map((item,i) => (i+1)+'. '+item.action).join('\n');
+}
+function normalizedFields(input = {}) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) input = {};
+  const fields = {};
+  for (const [key, limit] of Object.entries(FIELD_LIMITS)) fields[key] = cleanText(input[key], limit);
+  fields.account = dedupeAccounts(fields.account);
+  fields.category = choice(input.category, CATEGORIES) || 'App Bug';
+  fields.platform = choice(input.platform, REPORT_PLATFORMS);
+  fields.urgency = choice(input.urgency, URGENCIES) || 'Medium';
+  return { ...fields, ...derivePG(fields.account) };
+}
+function reportError(message, status = 400) {
+  return Object.assign(new Error(message), { status });
+}
+function validateMedia(items, vision = false) {
+  if (!Array.isArray(items) || items.length > MAX_ATTACHMENTS) {
+    throw reportError('Tối đa 8 tệp mỗi báo cáo.');
+  }
+  const allowed = vision
+    ? /^image\/(jpeg|png|gif|webp)$/
+    : /^(image\/(jpeg|png|gif|webp|heic|heif)|video\/(mp4|quicktime|webm|mpeg))$/;
+  let bytes = 0;
+  for (const item of items) {
+    if (typeof item !== 'string') throw reportError('Tệp không hợp lệ.');
+    const match = /^data:([^;]+);base64,([A-Za-z0-9+/]+={0,2})$/.exec(item);
+    if (!match || !allowed.test(match[1]) || match[2].length % 4 !== 0) throw reportError('Định dạng tệp không được hỗ trợ.');
+    const size = Buffer.byteLength(match[2], 'base64');
+    if (vision && size > 1024 * 1024) throw reportError('Ảnh phân tích quá lớn.');
+    bytes += size;
+    if (bytes > (vision ? MAX_VISION_BYTES : MAX_ORIGINAL_BYTES)) throw reportError('Tổng dung lượng tệp quá lớn.');
+  }
+  return items;
+}
+function rawFallback(text, attachmentCount) {
+  return normalizedFields({
+    summary: text ? text.split(/[.!?\n]/)[0].slice(0, 100) : 'Báo lỗi kèm tệp đính kèm',
+    details: text || (attachmentCount ? 'Có tệp đính kèm. Người báo lỗi chưa cung cấp mô tả bằng chữ.' : '')
+  });
+}
+async function previewReport(body = {}) {
+  const text = cleanText(body.sourceText, 12000);
+  const images = validateMedia(body.images || [], true);
+  const attachmentCount = body.attachmentCount;
+  if (!Number.isInteger(attachmentCount) || attachmentCount < images.length || attachmentCount > MAX_ATTACHMENTS) {
+    throw reportError('Số tệp không hợp lệ.');
+  }
+  if (!text && !attachmentCount) throw reportError('Vui lòng mô tả lỗi hoặc thêm ảnh/video.');
+  const fallback = rawFallback(text, attachmentCount);
+  // No visual analysis for videos/unsupported images; originals are still submitted.
+  const structuredSteps = body.stepStyle === 'structured';
+  const extracted = (text || images.length) ? await require('./claude').extractReport(text, images, { structuredSteps }) : null;
+  const valid = extracted && typeof extracted === 'object' && !Array.isArray(extracted) &&
+    typeof extracted.summary === 'string' && extracted.summary.trim();
+  const fields = valid ? normalizedFields(extracted) : fallback;
+  if (!fields.summary) fields.summary = fallback.summary;
+  fields.details = text; // preserve only the original text; never OCR transcription
+  fields.steps = structuredSteps ? structuredReporterSteps(valid ? extracted.stepItems : [], text) : reporterOnlySteps(fields.steps, text);
+  fields.email = ''; // reporter identity is never inferred from screenshots
+  fields.osVersion = ''; fields.deviceModel = ''; // optional facts supplied explicitly by reporter, not inferred
+  const conflicts = valid && Array.isArray(extracted.conflicts)
+    ? extracted.conflicts.slice(0, 8).map(x => cleanText(x, 500)).filter(Boolean) : [];
+  return {
+    fields, conflicts,
+    aiStatus: valid ? 'analyzed' : 'unavailable',
+    analyzedImages: valid ? images.length : 0
+  };
+}
+
+function allocateReportId() {
+  const { randomInt } = require('crypto');
+  const date = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date()).replace(/-/g, '');
+  for (let i = 0; i < 900; i++) {
+    const id = `${date}-RPT-${randomInt(100, 1000)}`;
+    if (!getReport(id)) return id;
+  }
+  throw reportError('Hết mã báo cáo hôm nay. Vui lòng liên hệ hỗ trợ.', 503);
+}
+function deliveryReceipt(report) {
+  return { reportId: report.reportId, saved: true, delivery: report.delivery || 'pending',
+    imageCount: report.imageCount, uploadedCount: report.uploadedCount || 0 };
+}
+async function submitReport(body = {}) {
+  const { getAllReports, updateReport } = require('./store');
+  if (typeof body.requestId !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(body.requestId)) {
+    throw reportError('Mã bản nháp không hợp lệ.');
+  }
+  // Check before any network work. Repeated clicks/retries return the same report.
+  const previous = getAllReports().find(r => r.clientRequestId === body.requestId);
+  if (previous) return deliveryReceipt(previous);
+  const text = cleanText(body.sourceText, 12000);
+  const images = validateMedia(body.images || []);
+  const fields = normalizedFields(body.fields);
+  if (!text && !images.length && !fields.details) throw reportError('Vui lòng mô tả lỗi hoặc thêm ảnh/video.');
+  if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email)) throw reportError('Email chưa đúng định dạng.');
+  const fallback = rawFallback(text, images.length);
+  fields.summary ||= fallback.summary;
+  fields.details ||= fallback.details;
+  const reportId = allocateReportId();
+  const savedImages = saveReportImages(reportId, images);
+  if (savedImages.length !== images.length) throw reportError('Chưa lưu đủ tệp. Bản nháp được giữ lại, vui lòng thử lại.', 503);
+  // Persist before Slack. No success acknowledgement if local persistence fails.
+  const report = {
+    ...fields, ...(body.stepStyle === 'structured' ? { stepStyle: 'structured' } : {}), reportId, email: fields.email || 'Not provided', issue: fields.summary,
+    rawDescription: text, type: fields.category === 'Admin Request' ? 'admin' : 'bug',
+    imageCount: images.length, status: 'Sending', delivery: 'pending',
+    clientRequestId: body.requestId, createdAt: safeDate(),
+    history: text ? [{ role: 'user', content: text }] : []
+  };
+  saveReport(reportId, report, true);
+  let posted = null;
+  try {
+    posted = await postToSlack({ ...report, images, skipElaboration: body.aiStatus === 'unavailable' });
+  } catch (e) { console.error('[report] Slack delivery failed:', e.name); }
+  // Retain original attachments for manual recovery; never resend automatically.
+  const uploadedCount = posted?.uploaded?.length || 0;
+  const delivery = posted ? (uploadedCount === images.length ? 'sent' : 'partial') : 'failed';
+  updateReport(reportId, {
+    status: posted ? 'In Progress' : 'Slack Failed',
+    delivery, uploadedCount, slackTs: posted?.ts || null, slackChannel: posted?.channel || null
+  }, true);
+  return deliveryReceipt(getReport(reportId));
+}
+module.exports.previewReport = previewReport;
+module.exports.submitReport = submitReport;
