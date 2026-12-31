@@ -37,6 +37,8 @@ function getMediaInfo(dataUrl) {
     'image/jpeg':      'jpg',
     'image/gif':       'gif',
     'image/webp':      'webp',
+    'image/heic':      'heic',
+    'image/heif':      'heif',
     'video/mp4':       'mp4',
     'video/quicktime': 'mov',
     'video/webm':      'webm',
@@ -51,7 +53,8 @@ function getMediaInfo(dataUrl) {
 
 // ── Upload images + videos to Slack thread ────────────────────────────────
 async function uploadMediaToThread(channel, threadTs, images, reportId) {
-  if (!images || images.length === 0 || !process.env.SLACK_BOT_TOKEN) return;
+  if (!images || images.length === 0 || !process.env.SLACK_BOT_TOKEN) return [];
+  const uploaded = [];
 
   console.log(`[media] Uploading ${images.length} file(s) to thread ${threadTs}`);
 
@@ -98,6 +101,7 @@ async function uploadMediaToThread(channel, threadTs, images, reportId) {
         body:    buffer
       });
       console.log(`[media] Upload step status: ${uploadRes.status}`);
+      if (!uploadRes.ok) continue;
 
       // Step 3: Complete and share into the thread
       const completeRes = await fetch(`${SLACK_API}/files.completeUploadExternal`, {
@@ -115,12 +119,14 @@ async function uploadMediaToThread(channel, threadTs, images, reportId) {
       if (!completeData.ok) {
         console.error(`[media] Complete upload error (file ${i + 1}):`, completeData.error);
       } else {
+        uploaded.push(i + 1);
         console.log(`[media] File ${i + 1} (${kind}) uploaded successfully`);
       }
     } catch (e) {
       console.error(`[media] File ${i + 1} upload exception:`, e.message);
     }
   }
+  return uploaded;
 }
 
 // ── Post report to Slack ──────────────────────────────────────────────────
@@ -147,7 +153,7 @@ async function postToSlack(report) {
   };
   try {
     const { elaborateReport } = require('./claude');
-    elaborated = await elaborateReport(report);
+    if (!report.skipElaboration) elaborated = await elaborateReport(report);
   } catch (e) {
     // Elaboration is optional — continue with originals
   }
@@ -184,7 +190,7 @@ async function postToSlack(report) {
 
   const imageCount = (report.images || []).length;
 
-  const stepsBlock = elaborated.steps && elaborated.steps.trim() && elaborated.steps !== 'Not provided'
+  const stepsBlock = !(report.stepStyle === 'structured' && !report.steps) && elaborated.steps && elaborated.steps.trim() && elaborated.steps !== 'Not provided'
     ? `\n\n*STEPS TO REPRODUCE*\n${elaborated.steps.trim()}`
     : '';
 
@@ -192,13 +198,14 @@ async function postToSlack(report) {
     ? `\n\n_${imageCount} attachment${imageCount > 1 ? 's' : ''} (screenshots/video) in thread_`
     : '';
 
+  const deviceLine = [report.osVersion ? `\n*OS (reported):*  ${report.osVersion}` : '', report.deviceModel ? `\n*Device (reported):* ${report.deviceModel}` : ''].join('');
   const versionLine = report.appVersion ? `\n*App Version:*   ${report.appVersion}` : '';
 
   const text = `*[${report.category}] ${elaborated.heading}*
 
 *Reporter:*      ${report.email}
 *PG / Farmer:*   ${elaborated.account}
-*Platform:*      ${report.platform || 'N/A'}${versionLine}
+*Platform:*      ${report.platform || 'N/A'}${versionLine}${deviceLine}
 *Urgency:*       ${urgencyLabel}
 *Submitted:*     ${timestamp} (GMT+7)
 
@@ -257,11 +264,11 @@ _React with ✅ when resolved_`;
   }
 
   // Upload screenshots / videos as thread replies
-  if (imageCount > 0) {
-    await uploadMediaToThread(postedChannel, ts, report.images || [], report.reportId);
-  }
+  const uploaded = imageCount > 0
+    ? await uploadMediaToThread(postedChannel, ts, report.images || [], report.reportId)
+    : [];
 
-  return { ts, channel: postedChannel };
+  return { ts, channel: postedChannel, uploaded };
 }
 
 // ── Read status from Slack reactions ─────────────────────────────────────

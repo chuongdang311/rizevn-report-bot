@@ -18,15 +18,26 @@ try {
   reports = {};
 }
 
-function persist() {
-  try { fs.writeFileSync(STORE_FILE, JSON.stringify(reports, null, 2)); } catch (e) {
+function persist(strict = false) {
+  const temp = STORE_FILE + '.tmp';
+  try {
+    fs.writeFileSync(temp, JSON.stringify(reports, null, 2), { mode: 0o600 });
+    fs.renameSync(temp, STORE_FILE);
+  } catch (e) {
     console.error('Failed to persist reports:', e.message);
+    if (strict) throw e;
   }
 }
 
-function saveReport(reportId, data) {
+function saveReport(reportId, data, strict = false) {
+  const previous = reports[reportId];
   reports[reportId] = { ...data, reportId };
-  persist();
+  try { persist(strict); }
+  catch (e) {
+    if (previous) reports[reportId] = previous;
+    else delete reports[reportId];
+    throw e;
+  }
 }
 
 function getReport(reportId) {
@@ -42,10 +53,9 @@ function updateStatus(reportId, status) {
 }
 
 // Merge arbitrary fields into an existing report (used by admin resend)
-function updateReport(reportId, patch) {
+function updateReport(reportId, patch, strict = false) {
   if (!reports[reportId]) return false;
-  reports[reportId] = { ...reports[reportId], ...patch };
-  persist();
+  saveReport(reportId, { ...reports[reportId], ...patch }, strict);
   return true;
 }
 
@@ -78,7 +88,7 @@ function saveReportImages(reportId, images) {
       const ext = mimeToExt(dataUrl);
       const filename = `${i + 1}.${ext}`;
       // Store the full data URL as-is (simplest to round-trip for Slack upload)
-      fs.writeFileSync(path.join(dir, filename), dataUrl, 'utf8');
+      fs.writeFileSync(path.join(dir, filename), dataUrl, { encoding: 'utf8', mode: 0o600 });
       filenames.push(filename);
     } catch (e) {
       console.error(`Failed to persist image ${i + 1} for ${reportId}:`, e.message);

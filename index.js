@@ -1,11 +1,20 @@
 const express = require('express');
 const path = require('path');
-const { processMessage, greetMessage } = require('./bot');
+const { processMessage, previewReport, submitReport } = require('./bot');
 const { getReport, updateStatus, updateReport, getReportImages } = require('./store');
 const { postToSlack, getLastSlackError } = require('./slack');
 
 const app = express();
-app.use(express.json({ limit: '15mb' })); // Allow image uploads
+require('./zalo').installZalo(app, express);
+// New report endpoints have bounded payloads: 8 MB vision / 15 MB original
+// (base64 overhead included in the higher JSON parser limits).
+app.post('/reports/preview', express.json({ limit: '12mb' }), async (req, res, next) => {
+  try { res.json(await previewReport(req.body)); } catch (err) { next(err); }
+});
+app.post('/reports/submit', express.json({ limit: '22mb' }), async (req, res, next) => {
+  try { res.json(await submitReport(req.body)); } catch (err) { next(err); }
+});
+app.use(express.json({ limit: '15mb' })); // Legacy chat endpoint
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Serve chat UI
@@ -117,5 +126,14 @@ app.get('/admin/reports', (req, res) => {
   res.json(getAllReports());
 });
 
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const status = err.status || 500;
+  if (status >= 500) console.error('[http] request failed:', err.name);
+  res.status(status).json({ error: status === 413 ? 'Tệp quá lớn. Bản nháp vẫn được giữ lại.'
+    : status >= 500 ? 'Chưa xử lý được. Vui lòng thử lại; bản nháp vẫn được giữ lại.'
+    : err.message });
+});
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Rize Report Bot running on port ${PORT}`));
+if (require.main === module) app.listen(PORT, () => console.log(`Rize Report Bot running on port ${PORT}`));
+module.exports = app;

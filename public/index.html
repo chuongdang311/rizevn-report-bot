@@ -1,464 +1,457 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-  <title>Rize Vietnam — Báo cáo vấn đề</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rize Vietnam — Báo lỗi</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --green: #1a6b3c;
-      --green-dark: #134d2c;
-      --green-light: #e8f5ee;
-      --bot-bubble: #f0f0f0;
-      --text-dark: #1a1a1a;
-      --bg: #f5f5f5;
-      --shadow: 0 2px 8px rgba(0,0,0,0.1);
-    }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--bg); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    *{box-sizing:border-box} [hidden]{display:none!important}
+    :root{--green:#17653c;--dark:#173328;--line:#dce5df;--muted:#52625a;--paper:#fff;--bg:#f3f6f4}
+    body{margin:0;background:var(--bg);color:var(--dark);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    header{background:var(--green);color:white;padding:15px 18px;text-align:left}
+    .header-inner,main{max-width:640px;margin:auto}
+    .header-inner{display:flex;align-items:center;gap:10px}
+    .brand{font-size:20px;font-weight:750;letter-spacing:-.5px}
+    .header-inner span:last-child{border-left:1px solid #ffffff70;padding-left:10px;font-size:16px}
+    main{padding:18px 16px max(28px,env(safe-area-inset-bottom))}
+    h1{font-size:22px;letter-spacing:-.4px;margin:0 0 7px}
+    h2{font-size:19px;margin:0 0 7px}
+    p{margin:0 0 10px}.muted,small{color:var(--muted);font-size:13px}
+    .hint{margin:10px 0 15px;padding:10px 12px;border-radius:9px;background:#e9f2ec;color:#234b34;font-size:14px}
+    .card{background:white;border:1px solid var(--line);border-radius:14px;padding:14px;margin:14px 0;box-shadow:0 2px 6px #193b2710}
+    label{display:block;font-size:14px;font-weight:650;margin:10px 0 5px}
+    label:first-child{margin-top:0} input,textarea,select,button{font:inherit}
+    input:not([type=file]):not([type=checkbox]),textarea,select{display:block;width:100%;border:1px solid #bacac0;border-radius:9px;padding:10px;color:var(--dark);background:white;min-height:44px;max-width:100%}
+    textarea{resize:vertical;min-height:98px;overflow-wrap:anywhere}
+    #summary,#account{min-height:64px;resize:vertical;white-space:pre-wrap}
+    #steps{min-height:76px}
+    input:focus,textarea:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid #287e4d;outline-offset:2px}
+    button{border:0;border-radius:10px;min-height:46px;padding:10px 14px;font-weight:650;cursor:pointer}
+    button:disabled{opacity:.5;cursor:not-allowed}
+    .primary{background:var(--green);color:white;width:100%}
+    .secondary{background:#eaf2ed;color:var(--green);border:1px solid #cce1d2}
+    .quiet{background:transparent;color:var(--green);font-size:14px}
+    .actions{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+    .actions .primary{flex:1;min-width:140px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .row>*{min-width:0}
+    .attachments{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+    .tile{position:relative;width:77px;min-width:77px;text-align:center}
+    .thumb{padding:0;width:77px;height:70px;border:1px solid var(--line);overflow:hidden;background:#e9f2ec;font-size:12px}
+    .thumb img{display:block;width:100%;height:100%;object-fit:cover}
+    .remove{position:absolute;right:-3px;top:-4px;width:28px;height:28px;min-height:28px;border-radius:50%;padding:0;color:white;background:#303d35;font-size:18px}
+    .filename{font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block;max-width:77px}
+    .status{font-size:14px;color:#234b34;margin:10px 0;overflow-wrap:anywhere}
+    .warning{border:1px solid #e5cc94;background:#fff7e6;padding:10px;border-radius:9px;color:#714a13;font-size:14px;margin:10px 0}
+    .conflict{white-space:pre-wrap}
+    details{margin-top:12px} summary{cursor:pointer;font-size:14px;font-weight:650;color:var(--green);padding:8px 0}
+    .receipt{border-left:4px solid var(--green)}
+    .preview-actions{position:sticky;bottom:0;background:white;border-top:1px solid var(--line);display:flex;gap:10px;padding:10px 0 max(10px,env(safe-area-inset-bottom));margin-top:14px;z-index:2}
+    .preview-actions .primary{flex:1;width:auto}.preview-actions .secondary{min-width:100px}
+    .step-title{display:flex;align-items:center;justify-content:space-between;gap:12px}.step-title h2{margin:0}.step-title small{white-space:nowrap}
+    .preview-card{margin-top:0;min-width:0}
+    .review-media{position:sticky;top:0;z-index:3;padding:8px 0;background:#fff;border-bottom:1px solid var(--line);margin:8px 0 12px}
+    .review-media-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;font-size:13px;font-weight:650}
+    .review-media-header small{font-weight:400}
+    .review-media-strip{display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 2px 5px;scrollbar-width:thin}
+    .review-media-strip .thumb{flex:0 0 54px;width:54px;height:54px;min-height:54px;font-size:11px;border-radius:8px}
+    .preview-card input,.preview-card textarea,.preview-card select{scroll-margin-top:108px;scroll-margin-bottom:68px}
+    #pgDerived{margin:5px 0;overflow-wrap:anywhere}
 
-    /* Header */
-    .header { background: var(--green); color: white; padding: 14px 16px; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow); flex-shrink: 0; }
-    .header-avatar { width: 40px; height: 40px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
-    .header-info h1 { font-size: 16px; font-weight: 600; }
-    .header-info p { font-size: 12px; opacity: 0.8; }
-    .online-dot { width: 8px; height: 8px; background: #4ade80; border-radius: 50%; display: inline-block; margin-right: 4px; }
-
-    /* Chat */
-    .chat-area { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
-
-    /* Messages */
-    .message-row { display: flex; align-items: flex-end; gap: 8px; animation: fadeIn 0.2s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-    .message-row.user { flex-direction: row-reverse; }
-
-    .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--green); color: white; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; }
-
-    .bubble { max-width: 78%; padding: 10px 14px; border-radius: 18px; line-height: 1.55; font-size: 14.5px; word-wrap: break-word; white-space: pre-wrap; }
-    .bubble.bot { background: var(--bot-bubble); color: var(--text-dark); border-bottom-left-radius: 4px; }
-    .bubble.user { background: var(--green); color: white; border-bottom-right-radius: 4px; }
-
-    /* Typing */
-    .typing-indicator { display: flex; align-items: center; gap: 8px; }
-    .typing-dots { background: var(--bot-bubble); padding: 12px 16px; border-radius: 18px; border-bottom-left-radius: 4px; display: flex; gap: 4px; align-items: center; }
-    .typing-dots span { width: 8px; height: 8px; background: #aaa; border-radius: 50%; animation: bounce 1.2s infinite; }
-    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
-    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
-    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
-
-    /* Quick replies */
-    .quick-replies { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 0 4px 38px; }
-    .qr-btn { background: white; border: 1.5px solid var(--green); color: var(--green); padding: 8px 16px; border-radius: 20px; font-size: 14px; cursor: pointer; transition: all 0.15s; font-weight: 500; }
-    .qr-btn:hover, .qr-btn:active { background: var(--green); color: white; }
-    .qr-btn:disabled { opacity: 0.4; pointer-events: none; }
-
-    /* Media grid in chat (images + videos) */
-    .image-grid { display: flex; flex-wrap: wrap; gap: 6px; max-width: 280px; }
-    .image-grid img, .image-grid video { width: 130px; height: 100px; object-fit: cover; border-radius: 10px; cursor: pointer; display: block; }
-    .image-grid img:only-child, .image-grid video:only-child { width: 200px; height: 160px; }
-
-    /* Input area */
-    .input-area { background: white; border-top: 1px solid #e0e0e0; padding: 10px 12px; flex-shrink: 0; }
-
-    /* Media previews strip */
-    .previews-strip { display: none; gap: 8px; padding: 8px 0; overflow-x: auto; margin-bottom: 6px; }
-    .previews-strip.visible { display: flex; }
-    .preview-item { position: relative; flex-shrink: 0; }
-    .preview-item img, .preview-item video { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; display: block; }
-    .preview-remove { position: absolute; top: -6px; right: -6px; background: #e53e3e; color: white; border: none; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; line-height: 1; }
-
-    /* Upload prompt */
-    .upload-prompt { display: none; background: var(--green-light); border: 1.5px dashed var(--green); border-radius: 10px; padding: 12px; text-align: center; margin-bottom: 8px; cursor: pointer; font-size: 14px; color: var(--green-dark); }
-    .upload-prompt.visible { display: block; }
-
-    .input-row { display: flex; align-items: flex-end; gap: 8px; }
-    .input-box { flex: 1; background: #f5f5f5; border: 1.5px solid transparent; border-radius: 22px; padding: 10px 16px; font-size: 15px; outline: none; resize: none; max-height: 100px; line-height: 1.4; transition: border-color 0.2s; font-family: inherit; }
-    .input-box:focus { border-color: var(--green); background: white; }
-    .input-box::placeholder { color: #aaa; }
-
-    .attach-btn { width: 42px; height: 42px; background: #f0f0f0; border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: background 0.15s; flex-shrink: 0; position: relative; }
-    .attach-btn:hover { background: #e0e0e0; }
-    .attach-count { position: absolute; top: -4px; right: -4px; background: var(--green); color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; display: none; align-items: center; justify-content: center; font-weight: 700; }
-    .attach-count.visible { display: flex; }
-
-    .send-btn { width: 42px; height: 42px; background: var(--green); border: none; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s; flex-shrink: 0; }
-    .send-btn:hover { background: var(--green-dark); }
-    .send-btn:disabled { background: #ccc; cursor: not-allowed; }
-    .send-btn svg { fill: white; width: 18px; height: 18px; }
-
-    #file-input { display: none; }
-
-    /* Report ID badge */
-    .report-badge { background: var(--green); color: white; text-align: center; padding: 14px 16px; border-radius: 12px; margin: 0 38px; animation: fadeIn 0.3s ease; }
-    .report-badge .id { font-size: 20px; font-weight: 700; letter-spacing: 1px; font-family: monospace; margin: 6px 0; }
-    .report-badge .hint { font-size: 12px; opacity: 0.8; }
-
-    /* Lightbox */
-    .lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 1000; align-items: center; justify-content: center; }
-    .lightbox.open { display: flex; }
-    .lightbox img, .lightbox video { max-width: 95vw; max-height: 90vh; border-radius: 8px; }
-    .lightbox-close { position: absolute; top: 16px; right: 20px; color: white; font-size: 32px; cursor: pointer; line-height: 1; }
+    .receipt code{font-size:20px;color:var(--green);font-weight:700}
+    .remember{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:400}
+    .remember input{width:18px;height:18px}
+    dialog{border:0;border-radius:12px;width:min(95vw,720px);max-width:95vw;padding:12px;background:#fff}
+    dialog::backdrop{background:#14201ac2}
+    #mediaContent{overflow:auto;max-height:72vh;overscroll-behavior:contain}
+    #mediaContent img,#mediaContent video{display:block;max-width:100%;max-height:70vh;object-fit:contain;margin:auto}
+    #mediaContent.zoomed img{width:180%;max-width:none;max-height:none;height:auto;margin:0}
+    .media-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+    @media(max-width:360px){main{padding:12px} .card{padding:11px} h1{font-size:20px}.row{grid-template-columns:1fr}}
   </style>
 </head>
 <body>
-
-<div class="header">
-  <div class="header-avatar">🌾</div>
-  <div class="header-info">
-    <h1>Rize Vietnam</h1>
-    <p><span class="online-dot"></span>Bot báo cáo</p>
+<header><div class="header-inner"><span class="brand">Rize</span><span>Báo lỗi hệ thống</span></div></header>
+<main>
+  <section id="receipt" class="card receipt" hidden aria-live="polite"></section>
+  <section id="draftSection">
+    <p id="message" class="warning" hidden role="alert"></p>
+    <div id="inputPage">
+    <h1>Bạn đang gặp lỗi gì?</h1>
+    <p>Gửi ảnh/video lỗi và mô tả ngắn vấn đề bạn gặp phải.</p>
+    <p class="hint">Nếu có, hãy cho biết phiên bản app và bạn dùng Android hay iPhone. Bot tự đọc thông tin từ ảnh.</p>
+    <div class="card">
+      <label for="sourceText">Mô tả lỗi</label>
+      <textarea id="sourceText" maxlength="12000" placeholder="Ví dụ: Chụp ảnh APD xong tải lên không được…"></textarea>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/gif,image/webp,image/heic,image/heif,video/mp4,video/quicktime,video/webm,video/mpeg" multiple hidden>
+      <div class="actions">
+        <button id="attach" class="secondary" type="button">＋ Thêm ảnh/video</button>
+        <small id="attachmentInfo">Không bắt buộc nhập chữ nếu có ảnh.</small>
+      </div>
+      <div id="attachments" class="attachments" aria-label="Tệp đính kèm"></div>
+      <small>Tối đa 8 tệp, tổng 15 MB. Tránh gửi dữ liệu cá nhân không liên quan.</small>
+      <div class="actions">
+        <button class="primary" id="analyze" type="button">Xem báo cáo</button>
+        <button class="quiet" id="skip" type="button">Bỏ qua phân tích AI</button>
+      </div>
+      <p class="status" id="saveStatus" aria-live="polite"></p>
+    </div>
+    <button id="clear" class="quiet" type="button" aria-expanded="false" aria-controls="clearConfirm">Xóa bản nháp</button>
+    <div id="clearConfirm" class="warning" hidden role="group" aria-label="Xác nhận xóa bản nháp">
+      <p>Xóa nội dung và tất cả ảnh/video chưa gửi?</p>
+      <div class="actions">
+        <button id="cancelClear" type="button" class="secondary">Giữ lại</button>
+        <button id="confirmClear" type="button" style="background:#ae2d28;color:white">Xóa bản nháp</button>
+      </div>
+    </div>
+    </div>
+    <section id="preview" class="card preview-card" hidden aria-label="Xem và sửa báo cáo">
+      <div class="step-title"><h2>Kiểm tra báo cáo</h2><small>Bước 2 / 2</small></div>
+      <section id="reviewMedia" class="review-media" aria-label="Ảnh và video đã đính kèm" hidden>
+        <div class="review-media-header">
+          <span id="reviewMediaCount"></span><small>Chạm để xem</small>
+        </div>
+        <div id="reviewMediaStrip" class="review-media-strip" aria-label="Danh sách ảnh và video"></div>
+      </section>
+      <p class="muted">Sửa trực tiếp nếu cần. Không cần điền hết.</p>
+      <p class="status" id="aiStatus" role="status"></p>
+      <p class="warning conflict" id="conflicts" hidden></p>
+      <label for="summary">Vấn đề</label>
+      <textarea id="summary" data-field="summary" maxlength="180" rows="2" wrap="soft" placeholder="Vấn đề gặp phải"></textarea>
+      <label for="steps">Các bước thực hiện</label>
+      <textarea id="steps" data-field="steps" maxlength="6000" rows="3" placeholder="Ví dụ: Mở AWD → Chụp ảnh → Tải lên"></textarea>
+      <label for="account">PG / FG / Nông dân / ID</label>
+      <textarea id="account" data-field="account" maxlength="2000" rows="2" wrap="soft" placeholder="Chưa rõ"></textarea>
+      <p class="muted" id="pgDerived" hidden></p>
+      <div class="row">
+        <div><label for="appVersion">Phiên bản app</label><input id="appVersion" data-field="appVersion" maxlength="100" placeholder="Chưa rõ"></div>
+        <div><label for="platform">Điện thoại</label><select id="platform" data-field="platform"><option value="">Chưa rõ</option><option>Android</option><option value="iOS">iPhone (iOS)</option><option>Zoho</option><option>Web</option></select></div>
+      </div>
+      <label for="email">Email công ty (nếu có)</label>
+      <input id="email" data-field="email" type="email" maxlength="254" placeholder="ten@rize.farm">
+      <small>Email và điện thoại được lưu trên thiết bị này; xóa ô hoặc chọn Chưa rõ để bỏ lưu.</small>
+      <details id="moreFields">
+        <summary>Thông tin khác</summary>
+        <label for="category">Loại lỗi</label>
+        <select id="category" data-field="category">
+          <option value="App Bug">Lỗi ứng dụng</option><option value="Farmer Data">Dữ liệu nông dân</option><option value="AWD Task">AWD Task</option><option value="Farmer-Zoho Sync">Đồng bộ Zoho</option><option value="Admin Request">Yêu cầu Admin</option><option value="Integration">Tích hợp</option>
+        </select>
+        <label for="urgency">Mức độ khẩn cấp</label><select id="urgency" data-field="urgency"><option value="High">Cao</option><option value="Medium" selected>Trung bình</option><option value="Low">Thấp</option></select>
+      </details>
+      <p class="muted">Nội dung sẽ được gửi cho kỹ thuật, cùng tất cả tệp đính kèm.</p>
+      <div class="preview-actions">
+        <button id="back" class="secondary" type="button">← Quay lại</button>
+        <button id="submit" class="primary" type="button">Gửi báo cáo</button>
+      </div>
+    </section>
+  </section>
+  <details id="lookup">
+    <summary>Kiểm tra báo cáo đã gửi</summary>
+    <label for="reportId">Mã báo cáo</label>
+    <input id="reportId" placeholder="YYYYMMDD-RPT-123">
+    <button id="lookupBtn" class="secondary" type="button">Kiểm tra</button>
+    <p id="lookupResult" class="status" aria-live="polite"></p>
+  </details>
+</main>
+<dialog id="mediaDialog" aria-label="Xem tệp đính kèm">
+  <div id="mediaContent"></div>
+  <div class="media-actions">
+    <button id="zoomMedia" class="secondary" type="button" aria-pressed="false" hidden>Phóng to</button>
+    <button id="closeMedia" class="quiet" type="button">Đóng</button>
   </div>
-</div>
-
-<div class="chat-area" id="chatArea"></div>
-
-<div class="input-area">
-  <div class="previews-strip" id="previewsStrip"></div>
-  <div class="upload-prompt" id="uploadPrompt" onclick="triggerFileInput()">
-    📎 <strong>Nhấn để đính kèm ảnh hoặc video</strong> — có thể chọn nhiều file cùng lúc
-  </div>
-  <div class="input-row">
-    <input type="file" id="file-input" accept="image/*,video/*" multiple onchange="handleFileSelect(event)" />
-    <button class="attach-btn" id="attachBtn" onclick="triggerFileInput()" title="Đính kèm ảnh / video">
-      📎
-      <span class="attach-count" id="attachCount">0</span>
-    </button>
-    <textarea class="input-box" id="inputBox" placeholder="Nhập tin nhắn..." rows="1"
-      onkeydown="handleKeyDown(event)" oninput="autoResize(this)"></textarea>
-    <button class="send-btn" id="sendBtn" onclick="sendMessage()">
-      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-    </button>
-  </div>
-</div>
-
-<!-- Lightbox (images + video) -->
-<div class="lightbox" id="lightbox" onclick="closeLightbox()">
-  <span class="lightbox-close" onclick="closeLightbox()">✕</span>
-  <img    id="lightboxImg"   src="" alt="" style="display:none" />
-  <video  id="lightboxVideo" src=""        style="display:none" controls></video>
-</div>
-
+</dialog>
 <script>
-  // ── Session + History persistence ─────────────────────────────────────────
-  const STORAGE_KEY = 'rize_session_v2';
-  let stored = null;
-  try { stored = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch(e) {}
-
-  const SESSION_ID = (stored && stored.sessionId) ? stored.sessionId : 'session_' + Math.random().toString(36).slice(2);
-  let chatHistory = (stored && stored.history) ? stored.history : [];
-
-  function saveToStorage() {
-    // Only keep last 50 history items and strip large image data
-    const trimmed = chatHistory.slice(-50).map(h => ({
-      ...h,
-      images: h.images ? h.images.map(() => '[image]') : undefined
-    }));
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ sessionId: SESSION_ID, history: trimmed }));
-    } catch(e) {}
-  }
-
-  // ── State ─────────────────────────────────────────────────────────────────
-  let pendingImages = []; // array of base64 data URLs
-  let isWaiting = false;
-  let showUploadUI = false;
-
-  const chatArea = document.getElementById('chatArea');
-  const inputBox = document.getElementById('inputBox');
-  const sendBtn = document.getElementById('sendBtn');
-  const uploadPrompt = document.getElementById('uploadPrompt');
-  const previewsStrip = document.getElementById('previewsStrip');
-  const attachBtn = document.getElementById('attachBtn');
-  const attachCount = document.getElementById('attachCount');
-
-  // ── Init ──────────────────────────────────────────────────────────────────
-  window.addEventListener('load', () => {
-    // Restore previous chat history from localStorage
-    if (chatHistory.length > 0) {
-      chatHistory.forEach(item => {
-        if (item.type === 'bot') renderBotBubble(item.text, false);
-        else if (item.type === 'user') renderUserBubble(item.text, false);
-        else if (item.type === 'images') renderUserImages(item.placeholders || [], false);
-        else if (item.type === 'qr') renderQuickReplies(item.replies, true); // disabled
-        else if (item.type === 'badge') renderReportBadge(item.reportId, false);
-      });
-      scrollToBottom();
-    } else {
-      // Fresh start
-      fetch('/message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: SESSION_ID, text: '__init__', images: [] })
-      })
-      .then(r => r.json())
-      .then(handleResponse)
-      .catch(() => renderBotBubble('Xin chào! 👋 Hãy mô tả vấn đề bạn gặp phải.'));
-    }
+'use strict';
+const $ = id => document.getElementById(id);
+const MAX = 15 * 1024 * 1024, MAX_FILES = 8;
+const MEDIA = /^(image\/(jpeg|png|gif|webp|heic|heif)|video\/(mp4|quicktime|webm|mpeg))$/;
+const FIELDS = ['summary','account','platform','appVersion','email','category','steps','urgency'];
+const EMAIL_KEY = 'rize_report_email_v1';
+const newId = () => {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const a = crypto.getRandomValues(new Uint8Array(16));
+  a[6] = (a[6] & 15) | 64; a[8] = (a[8] & 63) | 128;
+  const hex = Array.from(a,v=>v.toString(16).padStart(2,'0')).join('');
+  return [hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
+};
+const PLATFORM_KEY=EMAIL_KEY+'_platform';
+function rememberedEmail(){try{return localStorage.getItem(EMAIL_KEY)||''}catch{return ''}}
+function rememberedPlatform(){try{return localStorage.getItem(PLATFORM_KEY)||''}catch{return ''}}
+function savePreference(key,value){try{if(value)localStorage.setItem(key,value);else localStorage.removeItem(key)}catch{}}
+function dedupeAccounts(value){
+  const seen=new Set();
+  return String(value||'').split(/\r?\n/).map(x=>x.trim()).filter(x=>{
+    if(!x)return false;
+    const key=x.normalize('NFC').toLowerCase().replace(/\s*([_-])\s*/g,'$1').replace(/\s+/g,' ');
+    if(seen.has(key))return false;seen.add(key);return true;
+  }).join('\n');
+}
+const fresh = () => ({ id:newId(), text:'', files:[], fields:null, view:'input', manual:{}, conflicts:[], aiStatus:'', analyzedImages:0, receipt:null, attempted:false });
+let draft=fresh(), db=null, busy=true, saving=Promise.resolve(), urls=[], dialogUrl=null;
+function openDb(){
+  return new Promise((resolve,reject)=>{
+    const r=indexedDB.open('rize-report-draft-v1',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('drafts');
+    r.onsuccess=()=>resolve(r.result); r.onerror=()=>reject(r.error);
   });
-
-  // ── Send ──────────────────────────────────────────────────────────────────
-  async function sendMessage(quickReplyText) {
-    const text = quickReplyText || inputBox.value.trim();
-    if ((!text && pendingImages.length === 0) || isWaiting) return;
-
-    // Render user message
-    if (text) renderUserBubble(text, true);
-    if (pendingImages.length > 0) renderUserImages(pendingImages, true);
-
-    inputBox.value = '';
-    autoResize(inputBox);
-    disableQuickReplies();
-    renderTyping();
-    setWaiting(true);
-
-    const imagesToSend = [...pendingImages];
-    clearPendingImages();
-
-    try {
-      const res = await fetch('/message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId: SESSION_ID, text, images: imagesToSend })
-      });
-      const data = await res.json();
-      removeTyping();
-      handleResponse(data);
-    } catch (e) {
-      removeTyping();
-      renderBotBubble('Có lỗi xảy ra. Vui lòng thử lại.');
-    }
-
-    setWaiting(false);
+}
+function readDraft(){
+  return new Promise((resolve,reject)=>{
+    const r=db.transaction('drafts').objectStore('drafts').get('active');
+    r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);
+  });
+}
+function save(){
+  if(!db){$('saveStatus').textContent='Không thể lưu bản nháp trên thiết bị này.';return Promise.resolve(false)}
+  // Snapshot now: subsequent UI edits must never mutate a queued write.
+  const snapshot=structuredClone(draft);
+  saving=saving.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{
+    const tx=db.transaction('drafts','readwrite');tx.objectStore('drafts').put(snapshot,'active');
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  })).then(()=>{$('saveStatus').textContent='Đã lưu bản nháp trên thiết bị.';return true},()=>{
+    $('saveStatus').textContent='Không lưu được bản nháp. Đừng đóng trang trước khi gửi.';return false;
+  });
+  return saving;
+}
+function say(text){$('message').textContent=text||'';$('message').hidden=!text}
+function setBusy(value){busy=value;renderControls()}
+function renderControls(){
+  const locked=busy||draft.attempted||!!draft.receipt;
+  $('sourceText').disabled=locked;
+  for(const id of ['attach','fileInput','clear','back',...FIELDS]) $(id).disabled=locked;
+  document.querySelectorAll('.remove').forEach(b=>b.disabled=locked);
+  const hasEvidence=!!draft.text.trim()||draft.files.length>0;
+  const hasDraft=!!draft.text||draft.files.length>0||!!draft.fields;
+  $('clear').disabled=locked||!hasDraft;
+  $('confirmClear').disabled=locked||!hasDraft;
+  $('cancelClear').disabled=locked;
+  if(locked||!hasDraft)hideClearConfirmation();
+  $('analyze').disabled=locked||!hasEvidence;
+  $('skip').disabled=locked||!hasEvidence;
+  $('submit').disabled=busy||!!draft.receipt;
+}
+function inferMime(file){
+  if(MEDIA.test(file.type))return file.type;
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  return ({jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',heic:'image/heic',heif:'image/heif',mp4:'video/mp4',mov:'video/quicktime',webm:'video/webm',mpeg:'video/mpeg',mpg:'video/mpeg'})[ext]||'';
+}
+function renderFiles(){
+  urls.forEach(URL.revokeObjectURL);urls=[];
+  const container=$('attachments');container.replaceChildren();
+  const review=$('reviewMediaStrip');review.replaceChildren();
+  $('reviewMedia').hidden=!draft.files.length;
+  $('reviewMediaCount').textContent='Tệp đính kèm ('+draft.files.length+')';
+  draft.files.forEach((item,i)=>{
+    const tile=document.createElement('div');tile.className='tile';
+    const open=document.createElement('button');open.className='thumb';open.type='button';open.title='Xem '+item.name;
+    if(item.type.startsWith('image/')&&!/heic|heif/.test(item.type)){
+      const img=document.createElement('img'), url=URL.createObjectURL(item.blob);urls.push(url);img.src=url;img.alt=item.name;open.append(img);
+    }else open.textContent=item.type.startsWith('video/')?'▶ Video':'Ảnh';
+    open.onclick=()=>showMedia(item);
+    // Both screens use the same original attachment and thumbnail URL.
+    const reviewOpen=open.cloneNode(true);
+    reviewOpen.setAttribute('aria-label','Xem tệp '+(i+1)+': '+item.name);
+    reviewOpen.onclick=()=>showMedia(item);
+    review.append(reviewOpen);
+    const remove=document.createElement('button');remove.className='remove';remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Bỏ '+item.name);
+    remove.onclick=()=>{if(busy||draft.attempted)return;draft.files.splice(i,1);invalidatePreview();render();save()};
+    const name=document.createElement('small');name.className='filename';name.textContent=item.name;
+    tile.append(open,remove,name);container.append(tile);
+  });
+  $('attachmentInfo').textContent=draft.files.length?draft.files.length+' tệp · '+(draft.files.reduce((s,x)=>s+x.blob.size,0)/1048576).toFixed(1)+' MB':'Không bắt buộc nhập chữ nếu có ảnh.';
+}
+function showMedia(item){
+  if(dialogUrl)URL.revokeObjectURL(dialogUrl);
+  dialogUrl=URL.createObjectURL(item.blob);
+  const el=document.createElement(item.type.startsWith('video/')?'video':'img');
+  el.src=dialogUrl;if(el.tagName==='VIDEO')el.controls=true;else el.alt=item.name;
+  resetMediaZoom();$('zoomMedia').hidden=el.tagName!=='IMG';
+  el.addEventListener('error',()=>{
+    if(!$('mediaContent').contains(el))return;
+    const note=document.createElement('p');note.textContent='Thiết bị này chưa xem được định dạng tệp. Tệp gốc vẫn được giữ để gửi.';
+    $('mediaContent').replaceChildren(note);$('zoomMedia').hidden=true;
+  },{once:true});
+  $('mediaContent').replaceChildren(el);$('mediaDialog').showModal();
+}
+function resetMediaZoom(){
+  const content=$('mediaContent');content.classList.remove('zoomed');
+  content.scrollTop=0;content.scrollLeft=0;
+  $('zoomMedia').textContent='Phóng to';$('zoomMedia').setAttribute('aria-pressed','false');
+}
+$('zoomMedia').onclick=()=>{
+  const content=$('mediaContent');if(!content.querySelector('img'))return;
+  const zoomed=content.classList.toggle('zoomed');
+  $('zoomMedia').textContent=zoomed?'Thu nhỏ':'Phóng to';
+  $('zoomMedia').setAttribute('aria-pressed',String(zoomed));
+  if(!zoomed){content.scrollTop=0;content.scrollLeft=0}
+};
+$('closeMedia').onclick=()=>$('mediaDialog').close();
+$('mediaDialog').addEventListener('close',()=>{if(dialogUrl)URL.revokeObjectURL(dialogUrl);dialogUrl=null;$('mediaContent').replaceChildren();resetMediaZoom();$('zoomMedia').hidden=true});
+function fallback(){
+  return {summary:draft.text.trim().split(/[.!?\n]/)[0].slice(0,100)||'Báo lỗi kèm tệp đính kèm',
+    details:draft.text.trim()||'Có tệp đính kèm. Chưa có mô tả bằng chữ.',
+    account:'',platform:rememberedPlatform(),appVersion:'',email:rememberedEmail(),category:'App Bug',steps:'',urgency:'Medium'};
+}
+function invalidatePreview(){
+  if(!draft.fields)return;
+  draft.fields={...fallback(),...draft.manual};
+  draft.aiStatus='stale';draft.analyzedImages=0;draft.conflicts=[];
+}
+function showPage(){
+  const reviewing=!!draft.fields && (draft.view==='preview'||draft.attempted);
+  $('inputPage').hidden=reviewing;
+  if(reviewing)hideClearConfirmation();
+  $('preview').hidden=!reviewing;
+  $('lookup').hidden=reviewing;
+}
+function movePage(view){
+  draft.view=view;showPage();renderPreview();renderControls();window.scrollTo(0,0);
+}
+function showDerivedPG(){
+  const account=$('account').value.trim();
+  const match=!/[\n;,]/.test(account)&&!/^(?:pipe|task|land|farmer)\s*(?:id|#|no\.?|number)?\s*[-:]/i.test(account)?/^(.+?)\s*-\s*(\d+)$/.exec(account):null;
+  $('pgDerived').hidden=!match;
+  $('pgDerived').textContent=match?'FG: '+match[1].trim()+' · PG index: '+match[2]:'';
+}
+function renderPreview(){
+  showPage();
+  if(!draft.fields)return;
+  draft.fields.details=draft.text.trim();
+  draft.fields.account=dedupeAccounts(draft.fields.account);
+  if(!['High','Medium','Low'].includes(draft.fields.urgency))draft.fields.urgency='Medium';
+  for(const f of FIELDS)$(f).value=draft.fields[f]||'';
+  showDerivedPG();
+  const labels={analyzed:'AI đã phân tích '+draft.analyzedImages+' ảnh và nội dung có sẵn.',
+    unavailable:'AI chưa phân tích được. Bạn vẫn có thể sửa và gửi bản báo cáo gốc.',
+    skipped:'Bạn bỏ qua phân tích AI. Thông tin gốc vẫn được gửi.',
+    stale:'Nội dung đã thay đổi. Bạn có thể phân tích lại hoặc chỉnh sửa và gửi ngay.'};
+  $('aiStatus').textContent=labels[draft.aiStatus]||'';
+  $('conflicts').textContent=draft.conflicts.length?'Thông tin cần kiểm tra:\n'+draft.conflicts.join('\n'):'';
+  $('conflicts').hidden=!draft.conflicts.length;
+  $('submit').textContent=draft.attempted?'Kiểm tra lại / gửi lại an toàn':'Gửi báo cáo';
+}
+function renderReceipt(){
+  const el=$('receipt');el.hidden=!draft.receipt;$('draftSection').hidden=!!draft.receipt;
+  if(!draft.receipt)return;
+  const r=draft.receipt;el.replaceChildren();
+  const h=document.createElement('h2'), p=document.createElement('p'), id=document.createElement('code');
+  h.textContent=r.delivery==='sent'?'Đã gửi báo cáo':r.delivery==='partial'?'Đã gửi nội dung, một số tệp chưa gửi được':r.delivery==='failed'?'Đã lưu báo cáo, chưa gửi được tới kỹ thuật':'Đã lưu báo cáo, đang kiểm tra gửi';
+  id.textContent=r.reportId;
+  p.textContent=r.delivery==='sent'?'Lưu mã báo cáo để kiểm tra trạng thái.':r.delivery==='partial'?'Tệp gốc đã được lưu. Hỗ trợ có thể kiểm tra bằng mã báo cáo.':'Báo cáo đã lưu, không cần tạo báo cáo mới cho cùng vấn đề.';
+  const b=document.createElement('button');b.className='primary';b.textContent='Báo lỗi mới';b.onclick=async()=>{draft=fresh();render();await save()};
+  el.append(h,id,p,b);
+}
+function render(){ $('sourceText').value=draft.text;renderFiles();renderPreview();renderReceipt();renderControls() }
+$('sourceText').addEventListener('input',()=>{draft.text=$('sourceText').value;invalidatePreview();renderPreview();renderControls();save()});
+$('attach').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=()=>{
+  const rejected=[];let total=draft.files.reduce((s,x)=>s+x.blob.size,0),added=0;
+  for(const file of $('fileInput').files){
+    const type=inferMime(file);
+    if(!type||!file.size||draft.files.length>=MAX_FILES||total+file.size>MAX){rejected.push(file.name);continue}
+    draft.files.push({name:file.name,type,blob:file});total+=file.size;added++;
   }
-
-  function handleResponse(data) {
-    if (!data) return;
-    if (data.messages) data.messages.forEach(msg => renderBotBubble(msg, true));
-    if (data.quickReplies && data.quickReplies.length) renderQuickReplies(data.quickReplies, false);
-    if (data.showUpload) { showUploadUI = true; uploadPrompt.classList.add('visible'); }
-    if (data.done && data.reportId) renderReportBadge(data.reportId, true);
-    scrollToBottom();
-  }
-
-  // ── Render helpers ────────────────────────────────────────────────────────
-  function renderBotBubble(text, save) {
-    const row = document.createElement('div');
-    row.className = 'message-row bot';
-    row.innerHTML = `<div class="avatar">🌾</div><div class="bubble bot">${formatText(text)}</div>`;
-    chatArea.appendChild(row);
-    if (save) { chatHistory.push({ type: 'bot', text }); saveToStorage(); }
-  }
-
-  function renderUserBubble(text, save) {
-    const row = document.createElement('div');
-    row.className = 'message-row user';
-    row.innerHTML = `<div class="bubble user">${escapeHtml(text)}</div>`;
-    chatArea.appendChild(row);
-    if (save) { chatHistory.push({ type: 'user', text }); saveToStorage(); }
-  }
-
-  function renderUserImages(images, save) {
-    const row = document.createElement('div');
-    row.className = 'message-row user';
-    const grid = document.createElement('div');
-    grid.className = 'image-grid';
-    images.forEach((src, i) => {
-      const placeholder = src === '[image]';
-      const isVideo     = !placeholder && src.startsWith('data:video/');
-      let el;
-      if (placeholder) {
-        el = document.createElement('img');
-        el.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAMLCwgAAACH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==';
-        el.alt = `Tệp ${i + 1}`;
-      } else if (isVideo) {
-        el = document.createElement('video');
-        el.src = src;
-        el.muted = true;
-        el.preload = 'metadata';
-        el.onclick = () => openLightbox(src);
-      } else {
-        el = document.createElement('img');
-        el.src = src;
-        el.alt = `Ảnh ${i + 1}`;
-        el.onclick = () => openLightbox(src);
-      }
-      grid.appendChild(el);
-    });
-    row.appendChild(grid);
-    chatArea.appendChild(row);
-    if (save) {
-      chatHistory.push({ type: 'images', placeholders: images.map(() => '[image]') });
-      saveToStorage();
-    }
-  }
-
-  function renderQuickReplies(replies, disabled) {
-    const container = document.createElement('div');
-    container.className = 'quick-replies';
-    container.id = disabled ? '' : 'current-qr';
-    replies.forEach(reply => {
-      const btn = document.createElement('button');
-      btn.className = 'qr-btn';
-      btn.textContent = reply;
-      btn.disabled = disabled;
-      if (!disabled) btn.onclick = () => { disableQuickReplies(); sendMessage(reply); };
-      container.appendChild(btn);
-    });
-    chatArea.appendChild(container);
-    if (!disabled) {
-      chatHistory.push({ type: 'qr', replies });
-      saveToStorage();
-    }
-  }
-
-  function renderReportBadge(reportId, save) {
-    const badge = document.createElement('div');
-    badge.className = 'report-badge';
-    badge.innerHTML = `✅ Báo cáo đã gửi thành công!<div class="id">${reportId}</div><div class="hint">Lưu mã này để kiểm tra trạng thái sau</div>`;
-    chatArea.appendChild(badge);
-    if (save) { chatHistory.push({ type: 'badge', reportId }); saveToStorage(); }
-    // Clear chat history after successful submit so next session is fresh
-    setTimeout(() => { chatHistory = []; saveToStorage(); }, 500);
-  }
-
-  function renderTyping() {
-    const row = document.createElement('div');
-    row.className = 'typing-indicator';
-    row.id = 'typing';
-    row.innerHTML = `<div class="avatar">🌾</div><div class="typing-dots"><span></span><span></span><span></span></div>`;
-    chatArea.appendChild(row);
-    scrollToBottom();
-  }
-
-  function removeTyping() {
-    const t = document.getElementById('typing');
-    if (t) t.remove();
-  }
-
-  function disableQuickReplies() {
-    const qr = document.getElementById('current-qr');
-    if (qr) { qr.querySelectorAll('.qr-btn').forEach(b => b.disabled = true); qr.removeAttribute('id'); }
-  }
-
-  // ── Image handling ────────────────────────────────────────────────────────
-  function triggerFileInput() {
-    document.getElementById('file-input').click();
-  }
-
-  function handleFileSelect(event) {
-    const files = Array.from(event.target.files);
-    if (!files.length) return;
-
-    files.forEach(file => {
-      const isVideo  = file.type.startsWith('video/');
-      const maxBytes = isVideo ? 50 * 1024 * 1024 : 20 * 1024 * 1024;
-      const label    = isVideo ? 'Video' : 'Ảnh';
-      const maxLabel = isVideo ? '50MB' : '20MB';
-      if (file.size > maxBytes) {
-        alert(`${label} "${file.name}" quá lớn (>${maxLabel}). Vui lòng chọn file nhỏ hơn.`);
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        pendingImages.push(e.target.result);
-        renderPreviewStrip();
-      };
-      reader.readAsDataURL(file);
-    });
-    event.target.value = '';
-  }
-
-  function renderPreviewStrip() {
-    previewsStrip.innerHTML = '';
-    if (pendingImages.length === 0) {
-      previewsStrip.classList.remove('visible');
-      attachCount.classList.remove('visible');
-      return;
-    }
-    previewsStrip.classList.add('visible');
-    attachCount.textContent = pendingImages.length;
-    attachCount.classList.add('visible');
-
-    pendingImages.forEach((src, i) => {
-      const item    = document.createElement('div');
-      item.className = 'preview-item';
-      const isVideo  = src.startsWith('data:video/');
-      const mediaTag = isVideo
-        ? `<video src="${src}" muted preload="metadata"></video>`
-        : `<img src="${src}" alt="preview ${i+1}" />`;
-      item.innerHTML = `${mediaTag}<button class="preview-remove" onclick="removeImage(${i})">✕</button>`;
-      previewsStrip.appendChild(item);
-    });
-    uploadPrompt.classList.remove('visible');
-  }
-
-  function removeImage(index) {
-    pendingImages.splice(index, 1);
-    renderPreviewStrip();
-    if (pendingImages.length === 0 && showUploadUI) {
-      uploadPrompt.classList.add('visible');
-    }
-  }
-
-  function clearPendingImages() {
-    pendingImages = [];
-    renderPreviewStrip();
-    uploadPrompt.classList.remove('visible');
-    showUploadUI = false;
-  }
-
-  // ── Lightbox ──────────────────────────────────────────────────────────────
-  function openLightbox(src) {
-    const img = document.getElementById('lightboxImg');
-    const vid = document.getElementById('lightboxVideo');
-    if (src.startsWith('data:video/')) {
-      img.style.display = 'none';
-      vid.style.display = 'block';
-      vid.src = src;
-    } else {
-      vid.style.display = 'none';
-      img.style.display = 'block';
-      img.src = src;
-    }
-    document.getElementById('lightbox').classList.add('open');
-  }
-  function closeLightbox() {
-    const vid = document.getElementById('lightboxVideo');
-    vid.pause();
-    vid.src = '';
-    document.getElementById('lightbox').classList.remove('open');
-  }
-
-  // ── Utils ─────────────────────────────────────────────────────────────────
-  function formatText(text) {
-    return escapeHtml(text)
-      .replace(/\*(.*?)\*/g, '<strong>$1</strong>')
-      .replace(/_(.*?)_/g, '<em>$1</em>')
-      .replace(/\n/g, '<br>');
-  }
-
-  function escapeHtml(text) {
-    return (text || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
-
-  function scrollToBottom() {
-    setTimeout(() => { chatArea.scrollTop = chatArea.scrollHeight; }, 60);
-  }
-
-  function setWaiting(val) {
-    isWaiting = val;
-    sendBtn.disabled = val;
-    inputBox.disabled = val;
-  }
-
-  function handleKeyDown(e) {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-  }
-
-  function autoResize(el) {
-    el.style.height = 'auto';
-    el.style.height = Math.min(el.scrollHeight, 100) + 'px';
-  }
+  $('fileInput').value='';
+  say(rejected.length?'Không thêm được các tệp sau (kiểm tra định dạng/dung lượng): '+rejected.join(', '):'');
+  if(added){invalidatePreview();render();save()}
+};
+for(const f of FIELDS)$(f).addEventListener('input',()=>{if(!draft.fields)return;draft.fields[f]=$(f).value;draft.manual[f]=$(f).value;if(f==='account')showDerivedPG();save()});
+$('account').addEventListener('change',()=>{if(!draft.fields)return;const value=dedupeAccounts($('account').value);$('account').value=value;draft.fields.account=value;draft.manual.account=value;showDerivedPG();save()});
+$('email').addEventListener('change',()=>{if($('email').checkValidity())savePreference(EMAIL_KEY,$('email').value.trim())});
+$('platform').addEventListener('change',()=>savePreference(PLATFORM_KEY,$('platform').value));
+function asDataUrl(item){
+  return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.replace(/^data:[^;]+;/,'data:'+item.type+';'));r.onerror=()=>reject(r.error);r.readAsDataURL(item.blob.slice(0,item.blob.size,item.type))})
+}
+async function visionCopy(item){
+  if(!item.type.startsWith('image/'))return null;
+  let url;
+  try{
+    url=URL.createObjectURL(item.blob);
+    const img=new Image();img.src=url;await img.decode();
+    // Preserve the original file; compress only the separate vision copy.
+    const canvas=document.createElement('canvas'), scale=Math.min(1,1800/Math.max(img.width,img.height));
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+    for(const q of [.88,.74,.58,.42]){const data=canvas.toDataURL('image/jpeg',q);if(data.length<1390000)return data}
+    return null;
+  }catch{return null}finally{if(url)URL.revokeObjectURL(url)}
+}
+async function post(url,body){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let data;try{data=await r.json()}catch{throw new Error('Không nhận được phản hồi từ máy chủ.')}
+  if(!r.ok||data.error){const e=new Error(data.error||'Không gửi được.');e.status=r.status;throw e}return data;
+}
+function rawPreview(status){
+  draft.fields={...fallback(),...draft.manual};draft.aiStatus=status;draft.conflicts=[];draft.analyzedImages=0;
+}
+$('back').onclick=()=>{if(!busy&&!draft.attempted){say('');movePage('input');save()}};
+$('skip').onclick=()=>{if(!draft.fields||draft.aiStatus==='stale')rawPreview('skipped');say('');movePage('preview');save()};
+$('analyze').onclick=async()=>{
+  if(busy)return;
+  // Returning to an unchanged draft reuses the previous analysis.
+  if(draft.fields&&!['stale','unavailable'].includes(draft.aiStatus)){say('');movePage('preview');await save();return}
+  setBusy(true);say('Đang đọc nội dung và ảnh…');await save();
+  try{
+    const images=[];for(const file of draft.files){const copy=await visionCopy(file);if(copy)images.push(copy)}
+    const result=await post('/reports/preview',{sourceText:draft.text,images,attachmentCount:draft.files.length});
+    draft.fields={...fallback(),...result.fields,details:draft.text.trim(),email:rememberedEmail(),platform:result.fields.platform||rememberedPlatform(),...draft.manual};
+    draft.fields.account=dedupeAccounts(draft.fields.account);
+    draft.conflicts=result.conflicts||[];draft.aiStatus=result.aiStatus;draft.analyzedImages=result.analyzedImages||0;
+    if(images.length < draft.files.filter(f=>f.type.startsWith('image/')).length) say('Một số ảnh không đọc được bằng AI; ảnh gốc vẫn được giữ để gửi.');
+    else say('');
+  }catch(e){rawPreview('unavailable');say('Chưa phân tích được. Bạn vẫn có thể sửa và gửi thông tin gốc.')}
+  finally{setBusy(false);movePage('preview');await save()}
+};
+$('submit').onclick=async()=>{
+  if(busy||draft.receipt)return;
+  if(!draft.attempted&&$('email').value&&!$('email').checkValidity()){say('Email chưa đúng định dạng. Bạn có thể để trống.');return}
+  setBusy(true);say('Đang gửi báo cáo và tệp…');
+  try{
+    const images=[];for(const file of draft.files)images.push(await asDataUrl(file));
+    draft.attempted=true;await save();
+    const result=await post('/reports/submit',{requestId:draft.id,sourceText:draft.text,fields:draft.fields,images,aiStatus:draft.aiStatus});
+    if(!result.saved||!result.reportId)throw new Error('Chưa xác nhận được báo cáo.');
+    savePreference(EMAIL_KEY,draft.fields.email);savePreference(PLATFORM_KEY,draft.fields.platform);
+    // Keep only the receipt after durable backend acknowledgement (minimize local PII).
+    draft={...fresh(),receipt:result};await save();say('');render();if(result.reportId)$('reportId').value=result.reportId;
+    window.scrollTo(0,0);
+  }catch(e){
+    if(e.status&&e.status>=400&&e.status<500)draft.attempted=false;
+    say(draft.attempted?'Chưa xác nhận được kết quả gửi. Bản nháp vẫn còn; chọn kiểm tra/gửi lại để tránh tạo trùng.':e.message);
+    await save();
+  }finally{setBusy(false);renderPreview()}
+};
+function hideClearConfirmation(){
+  $('clearConfirm').hidden=true;$('clear').setAttribute('aria-expanded','false');
+}
+$('clear').onclick=()=>{
+  if(busy||draft.attempted||draft.receipt||$('clear').disabled)return;
+  $('clearConfirm').hidden=false;$('clear').setAttribute('aria-expanded','true');
+  $('cancelClear').focus();
+};
+$('cancelClear').onclick=()=>{hideClearConfirmation();$('clear').focus()};
+$('confirmClear').onclick=async()=>{
+  if(busy||draft.attempted||draft.receipt||$('confirmClear').disabled||$('clearConfirm').hidden)return;
+  hideClearConfirmation();setBusy(true);
+  draft=fresh();$('fileInput').value='';
+  for(const f of FIELDS)$(f).value='';
+  say('');render();
+  const saved=await save();
+  setBusy(false);
+  if(saved)$('saveStatus').textContent='Đã xóa bản nháp.';
+  else say('Đã xóa nội dung trên màn hình, nhưng không thể xác nhận xóa bản nháp lưu trên thiết bị.');
+  window.scrollTo(0,0);
+};
+$('lookupBtn').onclick=async()=>{
+  const id=$('reportId').value.trim();if(!/^\d{8}-RPT-\d{3}$/.test(id)){$('lookupResult').textContent='Kiểm tra lại mã báo cáo.';return}
+  $('lookupBtn').disabled=true;$('lookupResult').textContent='Đang kiểm tra…';
+  try{const r=await post('/message',{sessionId:'lookup_'+draft.id,text:id,images:[]});$('lookupResult').textContent=(r.messages||[]).join('\n').replace(/[*_]/g,'')}
+  catch(e){$('lookupResult').textContent='Chưa kiểm tra được. Vui lòng thử lại.'}
+  finally{$('lookupBtn').disabled=false}
+};
+(async()=>{try{db=await openDb();const stored=await readDraft();if(stored&&stored.id&&Array.isArray(stored.files))draft={...fresh(),...stored,view:stored.view||(stored.fields?'preview':'input')}}
+  catch(e){$('saveStatus').textContent='Không thể lưu bản nháp trên thiết bị này.'}
+  setBusy(false);render();if(draft.attempted)say('Lần gửi trước chưa được xác nhận. Chọn kiểm tra/gửi lại để tránh tạo trùng.');})();
 </script>
 </body>
 </html>
